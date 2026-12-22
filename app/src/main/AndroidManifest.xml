@@ -7,6 +7,9 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
+            android:name=".NovaModulesActivity"
+            android:exported="false" />
+        <activity
             android:name=".VideoStudioActivity"
             android:exported="false" />
         <activity
