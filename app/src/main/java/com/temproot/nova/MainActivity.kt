@@ -1,112 +1,237 @@
 package com.temproot.nova
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.os.StatFs
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : Activity() {
-    private val bg = Color.rgb(6, 10, 20)
-    private val panel = Color.rgb(15, 24, 40)
-    private val panelAlt = Color.rgb(20, 34, 54)
-    private val cyan = Color.rgb(61, 220, 255)
-    private val white = Color.rgb(240, 247, 255)
-    private val muted = Color.rgb(143, 163, 190)
-    private val green = Color.rgb(83, 224, 164)
-    private val amber = Color.rgb(255, 194, 92)
-    private lateinit var rootStatus: TextView
-    private lateinit var rootHint: TextView
-    private lateinit var details: LinearLayout
-    private lateinit var scanButton: Button
+    private val bg = Color.rgb(4, 8, 18)
+    private val panel = Color.rgb(12, 23, 43)
+    private val panel2 = Color.rgb(17, 34, 60)
+    private val cyan = Color.rgb(0, 211, 255)
+    private val blue = Color.rgb(25, 111, 255)
+    private val white = Color.rgb(239, 247, 255)
+    private val muted = Color.rgb(145, 166, 198)
+    private val green = Color.rgb(0, 220, 145)
+    private val amber = Color.rgb(255, 190, 75)
+    private val prefs by lazy { getSharedPreferences("nova_history", MODE_PRIVATE) }
+    private var selectedTab = 0
+    private var scanCount = 0
+    private var lastResult = "Belum diperiksa"
+    private var lastScanTime = "-"
+    private lateinit var body: LinearLayout
+    private lateinit var nav: LinearLayout
 
-    private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
-    private fun shape(color: Int, radius: Int = 18): GradientDrawable =
-        GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
-    private fun gradient(): GradientDrawable =
-        GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.rgb(15, 48, 76), Color.rgb(17, 27, 48))).apply { cornerRadius = dp(24).toFloat() }
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    private fun bgShape(color: Int, radius: Int = 18, stroke: Int = 0): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+            if (stroke != 0) setStroke(dp(1), stroke)
+        }
 
-    private fun label(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
+    private fun text(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
         TextView(this).apply {
             text = value
             textSize = size
             setTextColor(color)
             if (bold) setTypeface(Typeface.DEFAULT, Typeface.BOLD)
-            includeFontPadding = true
         }
 
-    private fun sectionTitle(value: String) {
-        val t = label(value.uppercase(), 11f, muted, true)
-        t.letterSpacing = 0.12f
-        t.setPadding(dp(2), dp(17), 0, dp(9))
-        details.addView(t)
-    }
-
-    private fun infoCard(title: String, value: String, note: String, accent: Int = cyan) {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = shape(panel, 17)
-            setPadding(dp(15), dp(13), dp(15), dp(13))
-        }
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val dot = View(this).apply { background = shape(accent, 50) }
-        head.addView(dot, LinearLayout.LayoutParams(dp(7), dp(7)).apply { rightMargin = dp(9) })
-        head.addView(label(title, 13f, white, true), LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(head)
-        row.addView(label(value, 14f, white, true).apply { setPadding(0, dp(9), 0, dp(2)) })
-        row.addView(label(note, 11f, muted))
-        details.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(9) })
-    }
-
-    private fun metric(title: String, value: String): LinearLayout {
+    private fun card(title: String, value: String, note: String = "", accent: Int = cyan) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = shape(panelAlt, 15)
-            setPadding(dp(12), dp(11), dp(12), dp(11))
+            background = bgShape(panel, 17, Color.rgb(28, 66, 112))
+            setPadding(dp(15), dp(13), dp(15), dp(13))
         }
-        box.addView(label(title, 10f, muted, true))
-        box.addView(label(value, 13f, white, true).apply { setPadding(0, dp(5), 0, 0) })
-        return box
+        box.addView(text(title.uppercase(), 10f, accent, true))
+        box.addView(text(value, 16f, white, true).apply { setPadding(0, dp(7), 0, dp(2)) })
+        if (note.isNotBlank()) box.addView(text(note, 11f, muted))
+        body.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+    }
+
+    private fun heading(value: String) {
+        body.addView(text(value, 20f, white, true).apply {
+            setPadding(dp(2), dp(18), 0, dp(10))
+        })
+    }
+
+    private fun button(value: String, action: () -> Unit) {
+        val b = Button(this).apply {
+            text = value
+            isAllCaps = false
+            textSize = 14f
+            setTextColor(Color.rgb(0, 18, 30))
+            typeface = Typeface.DEFAULT_BOLD
+            background = bgShape(cyan, 14)
+            setOnClickListener { action() }
+        }
+        body.addView(b, LinearLayout.LayoutParams(-1, dp(49)).apply { bottomMargin = dp(12) })
     }
 
     private fun exists(path: String): Boolean = try { File(path).exists() } catch (_: Exception) { false }
 
-    private fun refreshScan() {
-        details.removeAllViews()
+    private fun performScan() {
         val paths = listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su",
             "/system/bin/.ext/.su", "/data/adb/magisk", "/data/adb/ksu", "/data/adb/ap")
         val found = paths.filter { exists(it) }
-        val magisk = found.any { it.contains("magisk") }
-        val ksu = found.any { it.contains("ksu") }
-        val apatch = found.any { it.endsWith("/ap") }
+        lastResult = if (found.isEmpty()) "Tidak ada indikator terbaca" else "Indikator ditemukan"
+        lastScanTime = SimpleDateFormat("dd MMM yyyy, HH:mm:ss", Locale.getDefault()).format(Date())
+        scanCount++
+        val old = prefs.getString("history", "") ?: ""
+        val entry = "$lastScanTime|$lastResult"
+        prefs.edit().putString("history", (entry + if (old.isBlank()) "" else "\n$old").take(12000))
+            .putInt("scan_count", scanCount).apply()
+        scanCount = prefs.getInt("scan_count", scanCount)
+        render()
+    }
 
-        rootStatus.text = if (found.isEmpty()) "BELUM TERVERIFIKASI" else "INDIKATOR DITEMUKAN"
-        rootStatus.setTextColor(if (found.isEmpty()) amber else green)
-        rootHint.text = if (found.isEmpty())
-            "Aplikasi tidak menemukan indikator yang bisa dibaca. Root belum bisa dipastikan."
-        else "Ada jejak pada lokasi yang dapat dibaca. Ini belum membuktikan akses root aktif."
+    private fun memoryText(): String {
+        val am = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+        val info = ActivityManager.MemoryInfo()
+        am.getMemoryInfo(info)
+        return "${formatBytes(info.availMem)} tersedia dari ${formatBytes(info.totalMem)}"
+    }
 
-        sectionTitle("Pemeriksaan backend")
-        infoCard("Magisk", if (magisk) "Indikator ditemukan" else "Tidak terdeteksi", "Pemeriksaan file saja; bukan verifikasi akses root.", if (magisk) green else muted)
-        infoCard("KernelSU", if (ksu) "Indikator ditemukan" else "Tidak terdeteksi", "Pemeriksaan file saja; bukan verifikasi akses root.", if (ksu) green else muted)
-        infoCard("APatch", if (apatch) "Indikator ditemukan" else "Tidak terdeteksi", "Pemeriksaan file saja; bukan verifikasi akses root.", if (apatch) green else muted)
+    private fun storageText(): String {
+        return try {
+            val s = StatFs(Environment.getDataDirectory().path)
+            "${formatBytes(s.availableBytes)} tersedia dari ${formatBytes(s.totalBytes)}"
+        } catch (_: Exception) { "Tidak dapat dibaca" }
+    }
 
-        sectionTitle("Informasi perangkat")
-        infoCard("Model perangkat", "${Build.MANUFACTURER} ${Build.MODEL}", "Codename: ${Build.DEVICE}")
-        infoCard("Versi Android", "Android ${Build.VERSION.RELEASE}", "API level ${Build.VERSION.SDK_INT}")
-        infoCard("Kernel & arsitektur", System.getProperty("os.version") ?: "Tidak tersedia", Build.SUPPORTED_ABIS.joinToString())
-        sectionTitle("Privasi & keamanan")
-        infoCard("Mode pemeriksaan", "Read-only", "Tidak meminta akses root, tidak menjalankan shell, dan tidak mengubah boot, kernel, partisi, atau modul.", green)
-        infoCard("Batas pemeriksaan", "Hasil bersifat indikatif", "Android dapat membatasi akses aplikasi ke direktori sistem. Hasil bisa tidak lengkap.", amber)
+    private fun formatBytes(bytes: Long): String {
+        val gb = bytes / (1024.0 * 1024.0 * 1024.0)
+        return String.format(Locale.getDefault(), "%.2f GB", gb)
+    }
+
+    private fun addBackend(name: String, path: String) {
+        val found = exists(path)
+        card(name, if (found) "Indikator ditemukan" else "Tidak terdeteksi",
+            "Pemeriksaan lokasi file; bukan bukti akses root aktif.", if (found) green else muted)
+    }
+
+    private fun renderHome() {
+        heading("Device overview")
+        body.addView(text("Status perangkat dan pemeriksaan backend", 12f, muted))
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(7, 54, 91), Color.rgb(10, 20, 42))).apply {
+                cornerRadius = dp(23).toFloat()
+                setStroke(dp(1), blue)
+            }
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+        }
+        hero.addView(text("ROOT STATUS", 11f, cyan, true))
+        hero.addView(text(if (lastResult == "Belum diperiksa") "BELUM DIPERIKSA" else lastResult.uppercase(),
+            20f, white, true).apply { setPadding(0, dp(8), 0, dp(5)) })
+        hero.addView(text("Hasil pemeriksaan bersifat indikatif. Tidak ditemukannya indikator bukan bukti bahwa perangkat pasti tidak memiliki root.",
+            12f, muted))
+        body.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(15); bottomMargin = dp(12) })
+        button("⟳   SCAN AGAIN") { performScan() }
+        heading("Pemeriksaan backend")
+        addBackend("Magisk", "/data/adb/magisk")
+        addBackend("KernelSU", "/data/adb/ksu")
+        addBackend("APatch", "/data/adb/ap")
+        heading("Informasi perangkat")
+        card("Android version", "Android ${Build.VERSION.RELEASE}", "API level ${Build.VERSION.SDK_INT}")
+        card("Model perangkat", "${Build.MANUFACTURER} ${Build.MODEL}", "Codename: ${Build.DEVICE}")
+        card("Kernel", System.getProperty("os.version") ?: "Tidak tersedia", "Arsitektur: ${Build.SUPPORTED_ABIS.joinToString()}")
+        card("RAM", memoryText())
+        card("Penyimpanan", storageText())
+        heading("Keamanan sistem")
+        val selinux = try {
+            if (File("/sys/fs/selinux/enforce").readText().trim() == "1") "Enforcing" else "Permissive"
+        } catch (_: Exception) { "Tidak dapat diverifikasi" }
+        card("SELinux", selinux, "Status dibaca jika file sistem dapat diakses.")
+        card("Verified Boot", "Tidak dapat diverifikasi", "Aplikasi tidak mengakses antarmuka sistem tersembunyi.")
+        card("Kondisi sistem", "Pemeriksaan terbatas", "Tidak menyatakan perangkat aman hanya berdasarkan indikator yang terbatas.", amber)
+        card("Privasi", "Read-only", "Tidak menjalankan perintah root, tidak mengubah boot, kernel, partisi, atau modul.", green)
+    }
+
+    private fun renderHistory() {
+        heading("Riwayat pemindaian")
+        body.addView(text("Catatan disimpan secara lokal di perangkat.", 12f, muted))
+        val history = prefs.getString("history", "") ?: ""
+        if (history.isBlank()) {
+            card("Belum ada riwayat", "Belum ada pemindaian", "Tekan Scan Again pada halaman Beranda untuk memulai.")
+        } else {
+            history.lines().filter { it.contains("|") }.forEachIndexed { index, line ->
+                val parts = line.split("|", limit = 2)
+                card("Pemindaian #${index + 1}", parts.getOrElse(1) { "Tidak diketahui" },
+                    parts.firstOrNull() ?: "-", if (parts.getOrNull(1)?.contains("ditemukan", true) == true) amber else cyan)
+            }
+        }
+        button("HAPUS RIWAYAT") {
+            prefs.edit().remove("history").apply()
+            render()
+        }
+    }
+
+    private fun renderStats() {
+        heading("Statistik")
+        val history = (prefs.getString("history", "") ?: "").lines().filter { it.contains("|") }
+        val found = history.count { it.substringAfter("|").contains("ditemukan", true) }
+        card("Total pemindaian", prefs.getInt("scan_count", 0).toString(), "Jumlah pemeriksaan yang tercatat pada aplikasi.")
+        card("Riwayat tersimpan", history.size.toString(), "Entri yang masih tersimpan secara lokal.")
+        card("Indikator tercatat", found.toString(), "Angka ini bukan jumlah perangkat yang berhasil di-root.")
+        card("Penyimpanan", storageText(), "Ruang tersedia pada partisi data.")
+        card("Memori", memoryText(), "RAM tersedia saat ini.")
+    }
+
+    private fun renderAbout() {
+        heading("Tentang TEMPROOT NOVA")
+        card("Versi aplikasi", "2.0.0", "Android Root Checker & Device Diagnostics")
+        card("Pengembang", "NOVA SYSTEMS", "Proyek diagnostik perangkat Android.")
+        card("Mode operasi", "Read-only", "Aplikasi hanya membaca informasi yang dapat diakses oleh aplikasi biasa.")
+        card("Privasi", "Data lokal", "Riwayat pemindaian disimpan di SharedPreferences pada perangkat dan dapat dihapus dari menu Riwayat.")
+        card("Batasan", "Bukan alat root", "Aplikasi tidak memasang, mengaktifkan, atau menghapus root dan tidak memodifikasi sistem.")
+        button("KEMBALI KE BERANDA") { selectedTab = 0; render() }
+    }
+
+    private fun render() {
+        body.removeAllViews()
+        when (selectedTab) {
+            0 -> renderHome()
+            1 -> renderHistory()
+            2 -> renderStats()
+            else -> renderAbout()
+        }
+        updateNav()
+    }
+
+    private fun updateNav() {
+        nav.removeAllViews()
+        val labels = listOf("⌂\nBeranda", "▤\nRiwayat", "▥\nStatistik", "◇\nTentang")
+        labels.forEachIndexed { index, value ->
+            val item = TextView(this).apply {
+                text = value
+                gravity = Gravity.CENTER
+                textSize = 11f
+                setTypeface(Typeface.DEFAULT, if (selectedTab == index) Typeface.BOLD else Typeface.NORMAL)
+                setTextColor(if (selectedTab == index) cyan else muted)
+                setPadding(0, dp(10), 0, dp(9))
+                setOnClickListener { selectedTab = index; render() }
+            }
+            nav.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -114,75 +239,44 @@ class MainActivity : Activity() {
         window.statusBarColor = bg
         window.navigationBarColor = bg
         window.decorView.systemUiVisibility = 0
-
-        val scroll = ScrollView(this).apply { setBackgroundColor(bg); clipToPadding = false }
-        val page = LinearLayout(this).apply {
+        scanCount = prefs.getInt("scan_count", 0)
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(bg) }
+        val scroll = ScrollView(this).apply { clipToPadding = false }
+        body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(22), dp(20), dp(28))
+            setPadding(dp(19), dp(20), dp(19), dp(22))
         }
-
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(19), dp(15), dp(19), dp(12))
+        }
         val logo = TextView(this).apply {
             text = "N"
-            textSize = 20f
+            gravity = Gravity.CENTER
+            textSize = 21f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(bg)
-            gravity = Gravity.CENTER
-            background = shape(cyan, 13)
+            background = bgShape(cyan, 13)
         }
         top.addView(logo, LinearLayout.LayoutParams(dp(42), dp(42)))
-        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(11), 0, 0, 0) }
-        brand.addView(label("NOVA SYSTEMS", 12f, white, true))
-        brand.addView(label("ANDROID DIAGNOSTICS", 9f, muted, true))
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, 0, 0) }
+        brand.addView(text("TEMPROOT NOVA", 15f, white, true))
+        brand.addView(text("ROOT CHECKER & DEVICE INFO", 9f, muted, true))
         top.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(label("V 1.0.0", 10f, cyan, true))
-        page.addView(top)
-
-        page.addView(label("Device overview", 27f, white, true).apply { setPadding(0, dp(25), 0, dp(3)) })
-        page.addView(label("Status perangkat dan pemeriksaan backend", 12f, muted))
-
-        val hero = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = gradient()
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-        }
-        hero.addView(label("ROOT STATUS", 10f, cyan, true).apply { letterSpacing = 0.15f })
-        rootStatus = label("SCANNING…", 21f, white, true).apply { setPadding(0, dp(8), 0, dp(4)) }
-        hero.addView(rootStatus)
-        rootHint = label("Menyiapkan pemeriksaan lokal…", 12f, muted)
-        hero.addView(rootHint)
-        page.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(19); bottomMargin = dp(13) })
-
-        val metrics = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        metrics.addView(metric("ANDROID", Build.VERSION.RELEASE ?: "Unknown"), LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) })
-        metrics.addView(metric("DEVICE", Build.MODEL ?: "Unknown"), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) })
-        page.addView(metrics, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(13) })
-
-        scanButton = Button(this).apply {
-            text = "↻   SCAN AGAIN"
-            isAllCaps = false
-            textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(4, 19, 29))
-            background = shape(cyan, 14)
-            setOnClickListener {
-                isEnabled = false
-                text = "Scanning…"
-                refreshScan()
-                text = "↻   SCAN AGAIN"
-                isEnabled = true
-            }
-        }
-        page.addView(scanButton, LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(5) })
-
-        details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        page.addView(details)
-        page.addView(label("TEMPROOT NOVA • Local diagnostics only", 10f, muted).apply {
+        top.addView(text("V2.0.0", 11f, cyan, true))
+        root.addView(top)
+        scroll.addView(body)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(0, dp(22), 0, dp(5))
+            background = bgShape(Color.rgb(7, 15, 29), 20, Color.rgb(24, 55, 91))
+        }
+        root.addView(nav, LinearLayout.LayoutParams(-1, -2).apply {
+            leftMargin = dp(10); rightMargin = dp(10); bottomMargin = dp(8)
         })
-        scroll.addView(page, ViewGroup.LayoutParams(-1, -2))
-        setContentView(scroll)
-        refreshScan()
+        setContentView(root)
+        render()
     }
 }
