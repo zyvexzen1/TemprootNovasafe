@@ -15,18 +15,6 @@ android {
         versionName = "5.0.0"
     }
 
-    signingConfigs {
-        create("release") {
-            val storePath = System.getenv("NOVA_KEYSTORE_PATH")
-            if (!storePath.isNullOrBlank()) {
-                storeFile = file(storePath)
-                storePassword = System.getenv("NOVA_STORE_PASSWORD")
-                keyAlias = System.getenv("NOVA_KEY_ALIAS")
-                keyPassword = System.getenv("NOVA_KEY_PASSWORD")
-            }
-        }
-    }
-
     buildTypes {
         getByName("release") {
             signingConfig = signingConfigs.getByName("debug")
