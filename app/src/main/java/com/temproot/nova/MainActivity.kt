@@ -199,7 +199,7 @@ class MainActivity : Activity() {
         button("⌘   NOVA SYSTEM MODULES") {
             startActivity(android.content.Intent(this, NovaModulesActivity::class.java))
         }
-        body.addView(text("Pusat pemeriksaan perangkat • versi 4.5.0", 12f, muted))
+        body.addView(text("Pusat pemeriksaan perangkat • versi 5.0.0", 12f, muted))
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
@@ -306,7 +306,7 @@ class MainActivity : Activity() {
 
     private fun renderAbout() {
         heading("About NOVA")
-        card("Versi aplikasi", "4.5.0", "Personal Edition • Root & Device Security Monitor")
+        card("Versi aplikasi", "5.0.0", "Universal Edition • Root & Device Security Monitor")
         card("Pengembang", "NOVA SYSTEMS", "Proyek diagnostik perangkat Android.")
         card("Mode operasi", "Read-only", "Aplikasi hanya membaca informasi yang dapat diakses oleh aplikasi biasa.")
         card("Privasi", "Data lokal", "Riwayat pemindaian disimpan di SharedPreferences pada perangkat dan dapat dihapus dari menu Riwayat.")
@@ -380,10 +380,10 @@ class MainActivity : Activity() {
         }
         top.addView(logo, LinearLayout.LayoutParams(dp(42), dp(42)))
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, 0, 0) }
-        brand.addView(text("TEMPROOT NOVA", 15f, white, true))
-        brand.addView(text("ANDROID SECURITY MONITOR", 9f, muted, true))
+        brand.addView(text("NOVA ROOT UNIVERSAL", 15f, white, true))
+        brand.addView(text("UNIVERSAL DEVICE INTELLIGENCE", 9f, muted, true))
         top.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(text("V4.5.0", 11f, cyan, true))
+        top.addView(text("V5.0.0", 11f, cyan, true))
         root.addView(top)
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
