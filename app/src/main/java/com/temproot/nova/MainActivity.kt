@@ -8,6 +8,8 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.os.StatFs
 import android.view.Gravity
 import android.view.View
@@ -37,6 +39,23 @@ class MainActivity : Activity() {
     private var lastScanTime = "-"
     private lateinit var body: LinearLayout
     private lateinit var nav: LinearLayout
+    private var monitorText: TextView? = null
+    private val monitorHandler = Handler(Looper.getMainLooper())
+    private var monitorSignature = ""
+    private val monitorTask = object : Runnable {
+        override fun run() {
+            val signals = rootSignals()
+            val signature = signals.sorted().joinToString("|")
+            if (signature != monitorSignature) {
+                monitorSignature = signature
+                monitorText?.text = if (signals.isEmpty())
+                    "LIVE MONITOR: Tidak ada indikator root yang terbaca"
+                else
+                    "LIVE MONITOR: ${signals.size} indikator perlu diperiksa"
+            }
+            monitorHandler.postDelayed(this, 5000L)
+        }
+    }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun bgShape(color: Int, radius: Int = 18, stroke: Int = 0): GradientDrawable =
@@ -87,11 +106,23 @@ class MainActivity : Activity() {
 
     private fun exists(path: String): Boolean = try { File(path).exists() } catch (_: Exception) { false }
 
+    private fun rootSignals(): List<String> {
+        val paths = mapOf(
+            "su: /system/bin/su" to "/system/bin/su",
+            "su: /system/xbin/su" to "/system/xbin/su",
+            "su: /sbin/su" to "/sbin/su",
+            "su: /su/bin/su" to "/su/bin/su",
+            "Magisk data path" to "/data/adb/magisk",
+            "KernelSU data path" to "/data/adb/ksu",
+            "APatch data path" to "/data/adb/ap",
+            "debug ramdisk path" to "/debug_ramdisk"
+        )
+        return paths.filterValues { exists(it) }.keys.toList()
+    }
+
     private fun performScan() {
-        val paths = listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su",
-            "/system/bin/.ext/.su", "/data/adb/magisk", "/data/adb/ksu", "/data/adb/ap")
-        val found = paths.filter { exists(it) }
-        lastResult = if (found.isEmpty()) "Tidak ada indikator terbaca" else "Indikator ditemukan"
+        val found = rootSignals()
+        lastResult = if (found.isEmpty()) "Tidak ada indikator root terbaca" else "${found.size} indikator root ditemukan"
         lastScanTime = SimpleDateFormat("dd MMM yyyy, HH:mm:ss", Locale.getDefault()).format(Date())
         scanCount++
         val old = prefs.getString("history", "") ?: ""
@@ -146,6 +177,15 @@ class MainActivity : Activity() {
             12f, muted))
         body.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(15); bottomMargin = dp(12) })
         button("⟳   SCAN AGAIN") { performScan() }
+        heading("Pemantauan keamanan real-time")
+        monitorText = text("LIVE MONITOR: Menunggu pemantauan...", 12f, cyan, true).apply {
+            setPadding(dp(2), dp(5), 0, dp(12))
+        }
+        body.addView(monitorText)
+        card("Anti-Root Guard", "Mode perlindungan pasif",
+            "Memberi peringatan jika indikator berubah. Tidak memblokir atau menghapus root secara otomatis.", green)
+        card("Temproot Detection", "Indikator terbatas",
+            "Android biasa tidak menyediakan cara universal untuk memastikan seluruh temproot tersembunyi.", amber)
         heading("Pemeriksaan backend")
         addBackend("Magisk", "/data/adb/magisk")
         addBackend("KernelSU", "/data/adb/ksu")
@@ -198,7 +238,7 @@ class MainActivity : Activity() {
 
     private fun renderAbout() {
         heading("Tentang TEMPROOT NOVA")
-        card("Versi aplikasi", "2.0.0", "Android Root Checker & Device Diagnostics")
+        card("Versi aplikasi", "3.0.0", "Premium Personal • Root & Device Security Monitor")
         card("Pengembang", "NOVA SYSTEMS", "Proyek diagnostik perangkat Android.")
         card("Mode operasi", "Read-only", "Aplikasi hanya membaca informasi yang dapat diakses oleh aplikasi biasa.")
         card("Privasi", "Data lokal", "Riwayat pemindaian disimpan di SharedPreferences pada perangkat dan dapat dihapus dari menu Riwayat.")
@@ -234,6 +274,17 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        monitorHandler.removeCallbacks(monitorTask)
+        monitorHandler.post(monitorTask)
+    }
+
+    override fun onPause() {
+        monitorHandler.removeCallbacks(monitorTask)
+        super.onPause()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = bg
@@ -264,7 +315,7 @@ class MainActivity : Activity() {
         brand.addView(text("TEMPROOT NOVA", 15f, white, true))
         brand.addView(text("ROOT CHECKER & DEVICE INFO", 9f, muted, true))
         top.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(text("V2.0.0", 11f, cyan, true))
+        top.addView(text("V3.0.0", 11f, cyan, true))
         root.addView(top)
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
