@@ -171,7 +171,6 @@ class MainActivity : Activity() {
 
     private fun renderHome() {
         heading("Dashboard")\n        body.addView(text("Ringkasan keamanan dan kondisi perangkat", 12f, muted))
-        body.addView(text("Status perangkat dan pemeriksaan backend", 12f, muted))
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
@@ -264,7 +263,7 @@ class MainActivity : Activity() {
 
     private fun renderAbout() {
         heading("About NOVA")
-        card("Versi aplikasi", "4.0.0", "Premium Personal • Root & Device Security Monitor")
+        card("Versi aplikasi", "4.1.0", "Premium Personal • Root & Device Security Monitor")
         card("Pengembang", "NOVA SYSTEMS", "Proyek diagnostik perangkat Android.")
         card("Mode operasi", "Read-only", "Aplikasi hanya membaca informasi yang dapat diakses oleh aplikasi biasa.")
         card("Privasi", "Data lokal", "Riwayat pemindaian disimpan di SharedPreferences pada perangkat dan dapat dihapus dari menu Riwayat.")
