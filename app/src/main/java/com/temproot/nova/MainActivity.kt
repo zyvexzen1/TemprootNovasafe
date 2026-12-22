@@ -76,17 +76,17 @@ class MainActivity : Activity() {
     private fun card(title: String, value: String, note: String = "", accent: Int = cyan) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = bgShape(panel, 17, Color.rgb(28, 66, 112))
-            setPadding(dp(15), dp(13), dp(15), dp(13))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.rgb(17, 39, 68), Color.rgb(9, 19, 36))).apply { cornerRadius = dp(19).toFloat(); setStroke(dp(1), Color.rgb(31, 70, 111)) }
+            setPadding(dp(17), dp(16), dp(17), dp(16))
         }
-        box.addView(text(title.uppercase(), 10f, accent, true))
-        box.addView(text(value, 16f, white, true).apply { setPadding(0, dp(7), 0, dp(2)) })
+        box.addView(text("✦  " + title.uppercase(), 9f, accent, true))
+        box.addView(text(value, 17f, white, true).apply { setPadding(0, dp(9), 0, dp(4)) })
         if (note.isNotBlank()) box.addView(text(note, 11f, muted))
         body.addView(box, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
     }
 
     private fun heading(value: String) {
-        body.addView(text(value, 20f, white, true).apply {
+        body.addView(text(value, 19f, white, true).apply {
             setPadding(dp(2), dp(18), 0, dp(10))
         })
     }
@@ -98,7 +98,7 @@ class MainActivity : Activity() {
             textSize = 14f
             setTextColor(Color.rgb(0, 18, 30))
             typeface = Typeface.DEFAULT_BOLD
-            background = bgShape(cyan, 14)
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(cyan, blue)).apply { cornerRadius = dp(15).toFloat() }
             setOnClickListener { action() }
         }
         body.addView(b, LinearLayout.LayoutParams(-1, dp(49)).apply { bottomMargin = dp(12) })
@@ -170,7 +170,7 @@ class MainActivity : Activity() {
     }
 
     private fun renderHome() {
-        heading("Device overview")
+        heading("Dashboard")\n        body.addView(text("Ringkasan keamanan dan kondisi perangkat", 12f, muted))
         body.addView(text("Status perangkat dan pemeriksaan backend", 12f, muted))
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -181,14 +181,14 @@ class MainActivity : Activity() {
             }
             setPadding(dp(18), dp(18), dp(18), dp(18))
         }
-        hero.addView(text("ROOT STATUS", 11f, cyan, true))
+        hero.addView(text("✦  NOVA SECURITY SCAN", 10f, cyan, true))
         hero.addView(text(if (lastResult == "Belum diperiksa") "BELUM DIPERIKSA" else lastResult.uppercase(),
             20f, white, true).apply { setPadding(0, dp(8), 0, dp(5)) })
         hero.addView(text("Hasil pemeriksaan bersifat indikatif. Tidak ditemukannya indikator bukan bukti bahwa perangkat pasti tidak memiliki root.",
             12f, muted))
         body.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(15); bottomMargin = dp(12) })
         button("⟳   SCAN AGAIN") { performScan() }
-        heading("Pemantauan keamanan real-time")
+        heading("Live protection")
         monitorText = text("LIVE MONITOR: Menunggu pemantauan...", 12f, cyan, true).apply {
             setPadding(dp(2), dp(5), 0, dp(12))
         }
@@ -208,17 +208,17 @@ class MainActivity : Activity() {
         card("Security patch", Build.VERSION.SECURITY_PATCH ?: "Tidak tersedia",
             "Tanggal patch keamanan yang dilaporkan sistem.")
 
-        heading("Pemeriksaan backend")
+        heading("Root detection")
         addBackend("Magisk", "/data/adb/magisk")
         addBackend("KernelSU", "/data/adb/ksu")
         addBackend("APatch", "/data/adb/ap")
-        heading("Informasi perangkat")
+        heading("Device information")
         card("Android version", "Android ${Build.VERSION.RELEASE}", "API level ${Build.VERSION.SDK_INT}")
         card("Model perangkat", "${Build.MANUFACTURER} ${Build.MODEL}", "Codename: ${Build.DEVICE}")
         card("Kernel", System.getProperty("os.version") ?: "Tidak tersedia", "Arsitektur: ${Build.SUPPORTED_ABIS.joinToString()}")
         card("RAM", memoryText())
         card("Penyimpanan", storageText())
-        heading("Keamanan sistem")
+        heading("System integrity")
         val selinux = try {
             if (File("/sys/fs/selinux/enforce").readText().trim() == "1") "Enforcing" else "Permissive"
         } catch (_: Exception) { "Tidak dapat diverifikasi" }
@@ -233,7 +233,7 @@ class MainActivity : Activity() {
     }
 
     private fun renderHistory() {
-        heading("Riwayat pemindaian")
+        heading("Scan history")
         body.addView(text("Catatan disimpan secara lokal di perangkat.", 12f, muted))
         val history = prefs.getString("history", "") ?: ""
         if (history.isBlank()) {
@@ -252,7 +252,7 @@ class MainActivity : Activity() {
     }
 
     private fun renderStats() {
-        heading("Statistik")
+        heading("Security statistics")
         val history = (prefs.getString("history", "") ?: "").lines().filter { it.contains("|") }
         val found = history.count { it.substringAfter("|").contains("ditemukan", true) }
         card("Total pemindaian", prefs.getInt("scan_count", 0).toString(), "Jumlah pemeriksaan yang tercatat pada aplikasi.")
@@ -263,7 +263,7 @@ class MainActivity : Activity() {
     }
 
     private fun renderAbout() {
-        heading("Tentang TEMPROOT NOVA")
+        heading("About NOVA")
         card("Versi aplikasi", "4.0.0", "Premium Personal • Root & Device Security Monitor")
         card("Pengembang", "NOVA SYSTEMS", "Proyek diagnostik perangkat Android.")
         card("Mode operasi", "Read-only", "Aplikasi hanya membaca informasi yang dapat diakses oleh aplikasi biasa.")
@@ -339,16 +339,16 @@ class MainActivity : Activity() {
         top.addView(logo, LinearLayout.LayoutParams(dp(42), dp(42)))
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(10), 0, 0, 0) }
         brand.addView(text("TEMPROOT NOVA", 15f, white, true))
-        brand.addView(text("ROOT CHECKER & DEVICE INFO", 9f, muted, true))
+        brand.addView(text("ANDROID SECURITY MONITOR", 9f, muted, true))
         top.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(text("V4.0.0", 11f, cyan, true))
+        top.addView(text("V4.1.0", 11f, cyan, true))
         root.addView(top)
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            background = bgShape(Color.rgb(7, 15, 29), 20, Color.rgb(24, 55, 91))
+            background = bgShape(Color.rgb(8, 17, 32), 20, Color.rgb(31, 63, 99))
         }
         root.addView(nav, LinearLayout.LayoutParams(-1, -2).apply {
             leftMargin = dp(10); rightMargin = dp(10); bottomMargin = dp(8)
