@@ -22,3 +22,7 @@ NOVA ROOT UNIVERSAL is a device-information and passive root-status inspection a
 Root detection is not definitive. The app does not grant root access, bypass authorization, or modify boot, kernel, recovery, or partition data. Features are not described as complete until they are built and tested.
 
 See [the 5.0 scope and acceptance checklist](docs/NOVA-ROOT-UNIVERSAL-5.0.md).
+
+
+## Build otomatis
+Setiap pembaruan pada branch `main` menjalankan workflow Release dan menerbitkan APK jika proses build berhasil. APK Release menggunakan sertifikat debug otomatis Android; tidak memerlukan keystore pribadi.
