@@ -42,9 +42,10 @@ class MainActivity : Activity() {
     private var monitorText: TextView? = null
     private val monitorHandler = Handler(Looper.getMainLooper())
     private var monitorSignature = ""
+    private var scanInProgress = false
     private val monitorTask = object : Runnable {
         override fun run() {
-            val signals = rootSignals()
+            val signals = rootSignals() + integritySignals()
             val signature = signals.sorted().joinToString("|")
             if (signature != monitorSignature) {
                 monitorSignature = signature
@@ -158,6 +159,14 @@ class MainActivity : Activity() {
         } catch (_: Exception) { "Tidak dapat dibaca" }
     }
 
+    private fun formatUptime(): String {
+        val total = android.os.SystemClock.elapsedRealtime() / 1000L
+        val days = total / 86400L
+        val hours = (total % 86400L) / 3600L
+        val minutes = (total % 3600L) / 60L
+        return "${days}h ${hours}j ${minutes}m"
+    }
+
     private fun formatBytes(bytes: Long): String {
         val gb = bytes / (1024.0 * 1024.0 * 1024.0)
         return String.format(Locale.getDefault(), "%.2f GB", gb)
@@ -171,7 +180,7 @@ class MainActivity : Activity() {
 
     private fun renderHome() {
         heading("Dashboard")
-        body.addView(text("Ringkasan keamanan dan kondisi perangkat", 12f, muted))
+        body.addView(text("Pusat pemeriksaan perangkat • versi 4.2.0", 12f, muted))
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
@@ -181,20 +190,20 @@ class MainActivity : Activity() {
             }
             setPadding(dp(18), dp(18), dp(18), dp(18))
         }
-        hero.addView(text("✦  NOVA SECURITY SCAN", 10f, cyan, true))
-        hero.addView(text(if (lastResult == "Belum diperiksa") "BELUM DIPERIKSA" else lastResult.uppercase(),
+        hero.addView(text("✦  NOVA DEVICE INTELLIGENCE", 10f, cyan, true))
+        hero.addView(text(if (lastResult == "Belum diperiksa") "Perangkat belum dipindai" else lastResult,
             20f, white, true).apply { setPadding(0, dp(8), 0, dp(5)) })
-        hero.addView(text("Hasil pemeriksaan bersifat indikatif. Tidak ditemukannya indikator bukan bukti bahwa perangkat pasti tidak memiliki root.",
+        hero.addView(text("Pemeriksaan lokal read-only. Tidak ditemukannya indikator bukan bukti perangkat bebas root.",
             12f, muted))
         body.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(15); bottomMargin = dp(12) })
         button("⟳   SCAN AGAIN") { performScan() }
-        heading("Live protection")
-        monitorText = text("LIVE MONITOR: Menunggu pemantauan...", 12f, cyan, true).apply {
+        heading("Pemantauan langsung")
+        monitorText = text("●  MONITOR AKTIF SAAT APLIKASI TERBUKA", 12f, cyan, true).apply {
             setPadding(dp(2), dp(5), 0, dp(12))
         }
         body.addView(monitorText)
-        card("Anti-Root Guard", "Mode perlindungan pasif",
-            "Memberi peringatan jika indikator berubah. Tidak memblokir atau menghapus root secara otomatis.", green)
+        card("Passive Guard", "Pemantauan read-only",
+            "Memeriksa ulang indikator saat aplikasi terbuka. Bukan perlindungan sistem menyeluruh.", green)
         card("Temproot Detection", "Indikator terbatas",
             "Android biasa tidak menyediakan cara universal untuk memastikan seluruh temproot tersembunyi.", amber)
         heading("Integritas build Android")
@@ -213,9 +222,17 @@ class MainActivity : Activity() {
         addBackend("KernelSU", "/data/adb/ksu")
         addBackend("APatch", "/data/adb/ap")
         heading("Device information")
+        val battery = registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+        val percent = if (level >= 0 && scale > 0) "${level * 100 / scale}%" else "Tidak tersedia"
+        val status = battery?.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val charging = status == android.os.BatteryManager.BATTERY_STATUS_CHARGING || status == android.os.BatteryManager.BATTERY_STATUS_FULL
+        card("Battery", percent, if (charging) "Sedang mengisi daya" else "Tidak sedang mengisi daya", green)
         card("Android version", "Android ${Build.VERSION.RELEASE}", "API level ${Build.VERSION.SDK_INT}")
         card("Model perangkat", "${Build.MANUFACTURER} ${Build.MODEL}", "Codename: ${Build.DEVICE}")
         card("Kernel", System.getProperty("os.version") ?: "Tidak tersedia", "Arsitektur: ${Build.SUPPORTED_ABIS.joinToString()}")
+        card("Waktu aktif perangkat", formatUptime(), "Durasi sejak perangkat terakhir dinyalakan.")
         card("RAM", memoryText())
         card("Penyimpanan", storageText())
         heading("System integrity")
@@ -264,7 +281,7 @@ class MainActivity : Activity() {
 
     private fun renderAbout() {
         heading("About NOVA")
-        card("Versi aplikasi", "4.1.0", "Premium Personal • Root & Device Security Monitor")
+        card("Versi aplikasi", "4.2.0", "Premium Personal • Root & Device Security Monitor")
         card("Pengembang", "NOVA SYSTEMS", "Proyek diagnostik perangkat Android.")
         card("Mode operasi", "Read-only", "Aplikasi hanya membaca informasi yang dapat diakses oleh aplikasi biasa.")
         card("Privasi", "Data lokal", "Riwayat pemindaian disimpan di SharedPreferences pada perangkat dan dapat dihapus dari menu Riwayat.")
@@ -341,7 +358,7 @@ class MainActivity : Activity() {
         brand.addView(text("TEMPROOT NOVA", 15f, white, true))
         brand.addView(text("ANDROID SECURITY MONITOR", 9f, muted, true))
         top.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(text("V4.1.0", 11f, cyan, true))
+        top.addView(text("V4.2.0", 11f, cyan, true))
         root.addView(top)
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
