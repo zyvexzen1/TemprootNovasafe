@@ -107,6 +107,14 @@ class MainActivity : Activity() {
 
     private fun exists(path: String): Boolean = try { File(path).exists() } catch (_: Exception) { false }
 
+    /** Reads a public Android system property without requesting root access. */
+    private fun readProperty(key: String): String = try {
+        val process = ProcessBuilder("getprop", key).redirectErrorStream(true).start()
+        val value = process.inputStream.bufferedReader().use { it.readText().trim() }
+        process.waitFor()
+        value
+    } catch (_: Exception) { "" }
+
     private fun integritySignals(): List<String> {
         val signals = mutableListOf<String>()
         if (Build.TAGS?.contains("test-keys", ignoreCase = true) == true) {
@@ -129,7 +137,12 @@ class MainActivity : Activity() {
             "APatch data path" to "/data/adb/ap",
             "debug ramdisk path" to "/debug_ramdisk"
         )
-        return paths.filterValues { exists(it) }.keys.toList()
+        val found = paths.filterValues { exists(it) }.keys.toMutableList()
+        // These are configuration clues only; none independently proves active root.
+        if (readProperty("ro.debuggable") == "1") found.add("System property: ro.debuggable=1")
+        if (readProperty("ro.secure") == "0") found.add("System property: ro.secure=0")
+        if (readProperty("service.adb.root") == "1") found.add("System property: service.adb.root=1")
+        return found
     }
 
     private fun performScan() {
@@ -180,7 +193,7 @@ class MainActivity : Activity() {
 
     private fun renderHome() {
         heading("Dashboard")
-        body.addView(text("Pusat pemeriksaan perangkat • versi 4.2.0", 12f, muted))
+        body.addView(text("Pusat pemeriksaan perangkat • versi 4.3.0", 12f, muted))
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
@@ -240,7 +253,13 @@ class MainActivity : Activity() {
             if (File("/sys/fs/selinux/enforce").readText().trim() == "1") "Enforcing" else "Permissive"
         } catch (_: Exception) { "Tidak dapat diverifikasi" }
         card("SELinux", selinux, "Status dibaca jika file sistem dapat diakses.")
-        card("Verified Boot", "Tidak dapat diverifikasi", "Aplikasi tidak mengakses antarmuka sistem tersembunyi.")
+        val verifiedBoot = readProperty("ro.boot.verifiedbootstate").ifBlank { "Tidak tersedia" }
+        card("Verified Boot", verifiedBoot,
+            "Nilai properti boot hanya petunjuk integritas; bukan pemeriksaan sertifikasi lengkap.",
+            if (verifiedBoot.equals("green", true) || verifiedBoot == "Tidak tersedia") green else amber)
+        val bootLocked = readProperty("ro.boot.flash.locked").ifBlank { "Tidak tersedia" }
+        card("Bootloader state", when (bootLocked) { "1" -> "Locked"; "0" -> "Unlocked"; else -> bootLocked },
+            "Status bootloader dibaca dari properti sistem yang tersedia.", if (bootLocked == "1") green else amber)
         card("Kondisi sistem", "Pemeriksaan terbatas", "Tidak menyatakan perangkat aman hanya berdasarkan indikator yang terbatas.", amber)
         if (integrity.isNotEmpty()) {
             card("Catatan integritas", integrity.joinToString(" • "),
@@ -281,7 +300,7 @@ class MainActivity : Activity() {
 
     private fun renderAbout() {
         heading("About NOVA")
-        card("Versi aplikasi", "4.2.0", "Premium Personal • Root & Device Security Monitor")
+        card("Versi aplikasi", "4.3.0", "Premium Personal • Root & Device Security Monitor")
         card("Pengembang", "NOVA SYSTEMS", "Proyek diagnostik perangkat Android.")
         card("Mode operasi", "Read-only", "Aplikasi hanya membaca informasi yang dapat diakses oleh aplikasi biasa.")
         card("Privasi", "Data lokal", "Riwayat pemindaian disimpan di SharedPreferences pada perangkat dan dapat dihapus dari menu Riwayat.")
@@ -358,7 +377,7 @@ class MainActivity : Activity() {
         brand.addView(text("TEMPROOT NOVA", 15f, white, true))
         brand.addView(text("ANDROID SECURITY MONITOR", 9f, muted, true))
         top.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(text("V4.2.0", 11f, cyan, true))
+        top.addView(text("V4.3.0", 11f, cyan, true))
         root.addView(top)
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
