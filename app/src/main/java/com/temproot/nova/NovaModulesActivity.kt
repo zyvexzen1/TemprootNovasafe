@@ -167,6 +167,42 @@ class NovaModulesActivity : Activity() {
         card("Pemulihan data",
             "Restore di modul ini hanya mengembalikan riwayat dan statistik NOVA dari file backup yang dibuat oleh aplikasi.")
 
+        heading("NOVA Security Suite")
+        card("Root & Temproot Detection", "Pemeriksaan indikator Magisk, KernelSU, APatch, su, dan properti build. Hasil hanya indikator terbatas; deteksi tersembunyi tidak dijamin.", "PARTIAL • READ ONLY")
+        card("Bootloader & Device Integrity", "Informasi integritas yang tersedia dari Android biasa. Status bootloader tidak tersedia secara universal tanpa API/vendor khusus.", "LIMITED")
+        card("Kernel Information", "Versi kernel dan build perangkat ditampilkan pada Dashboard.", "AVAILABLE")
+        card("Real-time Security Monitor", "Pemeriksaan indikator berkala saat aplikasi terbuka; bukan pemantauan sistem 24 jam.", "PARTIAL")
+        card("Security History & Risk Analysis", "Riwayat scan tersimpan lokal. Analisis risiko lanjutan belum memakai mesin deteksi tersertifikasi.", "PARTIAL")
+
+        heading("NOVA Device Tools")
+        card("RAM, Storage & Battery Monitor", "Informasi RAM, penyimpanan, baterai, dan uptime melalui API Android.", "AVAILABLE • BASIC")
+        card("CPU & Network Monitor", "Dashboard perangkat menampilkan info dasar; grafik penggunaan CPU/jaringan real-time belum tersedia.", "PARTIAL")
+        card("Installed Apps & Permission Analyzer", "Pemindaian paket aplikasi dan izin terpasang memerlukan implementasi PackageManager serta deklarasi visibilitas aplikasi.", "PENDING")
+        card("App Scanner", "Pemindaian reputasi malware membutuhkan basis data/layanan keamanan eksternal.", "PENDING")
+
+        heading("NOVA Privacy Center")
+        card("Permission Overview", "Ringkasan izin kamera, mikrofon, lokasi, dan akses sensitif aplikasi lain membutuhkan integrasi API khusus.", "PENDING")
+        card("Camera & Microphone Privacy", "Status sensor dan riwayat akses lintas aplikasi bergantung versi Android dan izin sistem.", "LIMITED")
+        card("Clipboard & Tracker Monitor", "Pemantauan clipboard dan pelacak aplikasi tidak dapat dijamin secara global oleh aplikasi biasa.", "LIMITED")
+        card("Privacy Risk Report", "Laporan risiko otomatis belum terhubung ke database intelijen keamanan.", "PENDING")
+
+        heading("NOVA AI Video Studio")
+        card("AI Text-to-Video & Image-to-Video", "Memerlukan penyedia model video eksternal dan backend API; belum dapat menghasilkan video AI saat ini.", "PENDING • API REQUIRED")
+        card("AI Script Generator & Storyboard", "Saat ini tersedia kerangka draft lokal; generasi AI sesungguhnya membutuhkan model AI.", "BASIC • LOCAL TEMPLATE")
+        card("Indonesian Voice Generator", "Text-to-Speech memakai mesin suara Android. Pilihan suara dan kualitas bergantung mesin TTS perangkat.", "AVAILABLE • DEVICE TTS")
+        card("Auto Subtitle, Translation & Captions", "Transkripsi, sinkronisasi subtitle, dan terjemahan otomatis belum diimplementasikan.", "PENDING")
+        card("AI Image Generator & Editor", "Memerlukan layanan model gambar eksternal.", "PENDING • API REQUIRED")
+        card("Background Removal & Video Enhancer", "Pengolahan gambar/video lanjutan belum diimplementasikan.", "PENDING")
+        card("Noise Cleanup & Audio Tools", "Pembersihan noise dan pemrosesan audio belum diimplementasikan.", "PENDING")
+        card("Thumbnail & Content Planner", "Belum tersedia sebagai alat interaktif.", "PENDING")
+
+        heading("NOVA Advanced Video Editor")
+        card("Multi-layer Timeline & Media Import", "Impor media dasar tersedia di Video Studio; timeline multi-layer belum tersedia.", "PARTIAL")
+        card("Transitions, Keyframes & Chroma Key", "Belum tersedia.", "PENDING")
+        card("Audio Mixer, Sound Effects & Animated Text", "Belum tersedia.", "PENDING")
+        card("Color Grading, Stabilization & Scene Cut", "Belum tersedia.", "PENDING")
+        card("MP4 Export 720p / 1080p", "Ekspor video belum tersedia; perlu pipeline encoding dan pengujian performa perangkat.", "PENDING")
+
         heading("Account & Tier")
         card("Free", "Status lokal saat ini. AI online belum tersedia pada tier Free.", "ROLE DISPLAY")
         card("Pro / Premium / Supreme", "Upgrade role dan validasi license key membutuhkan backend autentikasi. Belum diaktifkan agar role tidak dapat dipalsukan hanya dari perangkat.", "SERVER INTEGRATION PENDING")
