@@ -32,6 +32,6 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TEMPROOT-NOVA-v4.0.0-premium-debug
+          name: TEMPROOT-NOVA-v4.1.0-premium-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
