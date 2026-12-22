@@ -1,28 +1,26 @@
 # NOVA ROOT UNIVERSAL
 
-## Version 5.0.0 — project refresh
+## Version 6.0.0 — clean rebuild
 
-NOVA ROOT UNIVERSAL is a device-information and passive root-status inspection app.
+NOVA ROOT UNIVERSAL is a rebuilt Android device-inspection application informed by structural review of the supplied ROOTNOVA and FinaSU APK packages.
 
-### Current project identity
-- Android application ID: `com.temproot.nova` (preserved for upgrade compatibility)
-- Version name: `5.0.0`
-- Version code: `13`
-- Minimum Android version: Android 6.0 (API 23), subject to device testing
-- Build system: Gradle, Kotlin, Java 17
+### Project identity
+- Android application ID: `com.temproot.nova`
+- Version name: `6.0.0`
+- Version code: `14`
+- Minimum Android: API 23
+- Build: Gradle, Kotlin, Java 17
 
-### Product direction
+### Scope
 - Device dashboard and system information
-- Heuristic, passive root-status indicators
-- Security and permission information
-- User-controlled local backup tools
-- Safe recovery information
-- Module and video tools already present in the project, pending source review
+- Passive, heuristic root-status indicators
+- Android build-integrity and security-patch information
+- Read-only information about common root-management components
+- Existing NOVA modules and video-studio screens in the source project
 
-Root detection is not definitive. The app does not grant root access, bypass authorization, or modify boot, kernel, recovery, or partition data. Features are not described as complete until they are built and tested.
+The supplied ROOTNOVA APK is structurally readable and contains native components associated with temporary-root behavior. The supplied FinaSU APK is incomplete as a ZIP archive, so its full contents could not be validated. This rebuild therefore uses the source project's own implementation and does not transplant opaque binary code.
 
-See [the 5.0 scope and acceptance checklist](docs/NOVA-ROOT-UNIVERSAL-5.0.md).
+The application does not implement exploits, temporary-root acquisition, privilege escalation, authorization bypass, root hiding, or modification of boot/kernel/recovery partitions. Root-status checks are indicators only and cannot prove that a device is or is not rooted.
 
-
-## Build otomatis
-Setiap pembaruan pada branch `main` menjalankan workflow Release dan menerbitkan APK jika proses build berhasil. APK Release menggunakan sertifikat debug otomatis Android; tidak memerlukan keystore pribadi.
+### Build and release
+A push to `main` runs the Android release build. If build and signature verification succeed, GitHub publishes `v6.0.0` with the APK asset. The release uses Gradle's automatic debug signing configuration; no private keystore is required.
