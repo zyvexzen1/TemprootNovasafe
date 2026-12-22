@@ -193,6 +193,9 @@ class MainActivity : Activity() {
 
     private fun renderHome() {
         heading("Dashboard")
+        button("✦   OPEN NOVA AI VIDEO STUDIO") {
+            startActivity(android.content.Intent(this, VideoStudioActivity::class.java))
+        }
         body.addView(text("Pusat pemeriksaan perangkat • versi 4.3.0", 12f, muted))
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
