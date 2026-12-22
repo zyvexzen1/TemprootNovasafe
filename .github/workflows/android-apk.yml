@@ -12,7 +12,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout latest repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -26,8 +26,24 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK
-        run: gradle :app:assembleDebug
+      - name: Clean and build debug APK
+        run: |
+          gradle clean
+          gradle :app:assembleDebug
+
+      - name: Verify APK and report size
+        id: apk
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          SIZE=$(stat -c%s "$APK")
+          SIZE_MB=$(awk "BEGIN {printf \"%.2f\", $SIZE/1048576}")
+          echo "size_bytes=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "size_mb=$SIZE_MB" >> "$GITHUB_OUTPUT"
+          echo "### TEMPROOT NOVA APK build" >> "$GITHUB_STEP_SUMMARY"
+          echo "- APK: $APK" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Size: $SIZE bytes ($SIZE_MB MB)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Source commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
