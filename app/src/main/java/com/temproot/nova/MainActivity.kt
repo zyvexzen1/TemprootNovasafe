@@ -16,67 +16,97 @@ import android.widget.TextView
 import java.io.File
 
 class MainActivity : Activity() {
-    private val bg = Color.rgb(7, 12, 23)
-    private val surface = Color.rgb(17, 27, 45)
-    private val surface2 = Color.rgb(22, 36, 57)
-    private val cyan = Color.rgb(54, 218, 255)
-    private val white = Color.rgb(239, 246, 255)
-    private val muted = Color.rgb(150, 170, 197)
-    private val green = Color.rgb(75, 220, 160)
+    private val bg = Color.rgb(6, 10, 20)
+    private val panel = Color.rgb(15, 24, 40)
+    private val panelAlt = Color.rgb(20, 34, 54)
+    private val cyan = Color.rgb(61, 220, 255)
+    private val white = Color.rgb(240, 247, 255)
+    private val muted = Color.rgb(143, 163, 190)
+    private val green = Color.rgb(83, 224, 164)
+    private val amber = Color.rgb(255, 194, 92)
     private lateinit var rootStatus: TextView
+    private lateinit var rootHint: TextView
     private lateinit var details: LinearLayout
+    private lateinit var scanButton: Button
 
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
-    private fun rounded(color: Int, radius: Int = 18): GradientDrawable =
+    private fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
+    private fun shape(color: Int, radius: Int = 18): GradientDrawable =
         GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
+    private fun gradient(): GradientDrawable =
+        GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.rgb(15, 48, 76), Color.rgb(17, 27, 48))).apply { cornerRadius = dp(24).toFloat() }
 
-    private fun text(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
+    private fun label(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
         TextView(this).apply {
             text = value
             textSize = size
             setTextColor(color)
-            if (bold) setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, dp(3), 0, dp(3))
+            if (bold) setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+            includeFontPadding = true
         }
 
-    private fun card(title: String, body: String): LinearLayout {
+    private fun sectionTitle(value: String) {
+        val t = label(value.uppercase(), 11f, muted, true)
+        t.letterSpacing = 0.12f
+        t.setPadding(dp(2), dp(17), 0, dp(9))
+        details.addView(t)
+    }
+
+    private fun infoCard(title: String, value: String, note: String, accent: Int = cyan) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = shape(panel, 17)
+            setPadding(dp(15), dp(13), dp(15), dp(13))
+        }
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val dot = View(this).apply { background = shape(accent, 50) }
+        head.addView(dot, LinearLayout.LayoutParams(dp(7), dp(7)).apply { rightMargin = dp(9) })
+        head.addView(label(title, 13f, white, true), LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(head)
+        row.addView(label(value, 14f, white, true).apply { setPadding(0, dp(9), 0, dp(2)) })
+        row.addView(label(note, 11f, muted))
+        details.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(9) })
+    }
+
+    private fun metric(title: String, value: String): LinearLayout {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(surface)
-            setPadding(dp(16), dp(13), dp(16), dp(13))
+            background = shape(panelAlt, 15)
+            setPadding(dp(12), dp(11), dp(12), dp(11))
         }
-        box.addView(text(title, 14f, cyan, true))
-        box.addView(text(body, 14f, white))
-        val p = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
-        details.addView(box, p)
+        box.addView(label(title, 10f, muted, true))
+        box.addView(label(value, 13f, white, true).apply { setPadding(0, dp(5), 0, 0) })
         return box
     }
 
-    private fun value(path: String): Boolean = try { File(path).exists() } catch (_: Exception) { false }
+    private fun exists(path: String): Boolean = try { File(path).exists() } catch (_: Exception) { false }
 
     private fun refreshScan() {
         details.removeAllViews()
-        val indicators = listOf(
-            "/system/bin/su", "/system/xbin/su", "/sbin/su",
-            "/su/bin/su", "/system/bin/.ext/.su", "/data/adb/magisk",
-            "/data/adb/ksu", "/data/adb/ap"
-        ).filter { value(it) }
+        val paths = listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su",
+            "/system/bin/.ext/.su", "/data/adb/magisk", "/data/adb/ksu", "/data/adb/ap")
+        val found = paths.filter { exists(it) }
+        val magisk = found.any { it.contains("magisk") }
+        val ksu = found.any { it.contains("ksu") }
+        val apatch = found.any { it.endsWith("/ap") }
 
-        rootStatus.text = if (indicators.isEmpty()) "BELUM DAPAT DIPASTIKAN" else "INDIKASI ROOT DITEMUKAN"
-        rootStatus.setTextColor(if (indicators.isEmpty()) cyan else green)
+        rootStatus.text = if (found.isEmpty()) "BELUM TERVERIFIKASI" else "INDIKATOR DITEMUKAN"
+        rootStatus.setTextColor(if (found.isEmpty()) amber else green)
+        rootHint.text = if (found.isEmpty())
+            "Aplikasi tidak menemukan indikator yang bisa dibaca. Root belum bisa dipastikan."
+        else "Ada jejak pada lokasi yang dapat dibaca. Ini belum membuktikan akses root aktif."
 
-        card("STATUS ROOT", if (indicators.isEmpty())
-            "Tidak ada indikator yang dapat dibaca oleh aplikasi. Ini bukan bukti bahwa perangkat tidak memiliki root."
-        else "Ada indikator pada lokasi sistem yang dapat dibaca. Pemeriksaan ini belum memverifikasi hak akses root.")
+        sectionTitle("Pemeriksaan backend")
+        infoCard("Magisk", if (magisk) "Indikator ditemukan" else "Tidak terdeteksi", "Pemeriksaan file saja; bukan verifikasi akses root.", if (magisk) green else muted)
+        infoCard("KernelSU", if (ksu) "Indikator ditemukan" else "Tidak terdeteksi", "Pemeriksaan file saja; bukan verifikasi akses root.", if (ksu) green else muted)
+        infoCard("APatch", if (apatch) "Indikator ditemukan" else "Tidak terdeteksi", "Pemeriksaan file saja; bukan verifikasi akses root.", if (apatch) green else muted)
 
-        card("MAGISK", if (indicators.any { it.contains("magisk") || it.endsWith("/su") }) "Ada indikator terkait; perlu verifikasi lanjutan." else "Belum terdeteksi dari pemeriksaan aman.")
-        card("KERNELSU", if (indicators.any { it.contains("ksu") }) "Ada indikator terkait; perlu verifikasi lanjutan." else "Belum terdeteksi dari pemeriksaan aman.")
-        card("APATCH", if (indicators.any { it.contains("/ap") }) "Ada indikator terkait; perlu verifikasi lanjutan." else "Belum terdeteksi dari pemeriksaan aman.")
-        card("PERANGKAT", "Model: ${Build.MANUFACTURER} ${Build.MODEL}\nDevice: ${Build.DEVICE}\nAndroid: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\nABI: ${Build.SUPPORTED_ABIS.joinToString()}")
-        card("KERNEL", System.getProperty("os.version") ?: "Informasi kernel tidak tersedia")
-        card("KEAMANAN", "Pemeriksaan hanya membaca informasi yang tersedia. Tidak menjalankan perintah shell, tidak meminta izin root, dan tidak mengubah boot, kernel, partisi, atau modul.")
-        card("HASIL PEMINDAIAN", "Diperbarui saat tombol Pindai ulang ditekan. Pemeriksaan indikator dapat menghasilkan false positive atau false negative.")
+        sectionTitle("Informasi perangkat")
+        infoCard("Model perangkat", "${Build.MANUFACTURER} ${Build.MODEL}", "Codename: ${Build.DEVICE}")
+        infoCard("Versi Android", "Android ${Build.VERSION.RELEASE}", "API level ${Build.VERSION.SDK_INT}")
+        infoCard("Kernel & arsitektur", System.getProperty("os.version") ?: "Tidak tersedia", Build.SUPPORTED_ABIS.joinToString())
+        sectionTitle("Privasi & keamanan")
+        infoCard("Mode pemeriksaan", "Read-only", "Tidak meminta akses root, tidak menjalankan shell, dan tidak mengubah boot, kernel, partisi, atau modul.", green)
+        infoCard("Batas pemeriksaan", "Hasil bersifat indikatif", "Android dapat membatasi akses aplikasi ke direktori sistem. Hasil bisa tidak lengkap.", amber)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,46 +115,74 @@ class MainActivity : Activity() {
         window.navigationBarColor = bg
         window.decorView.systemUiVisibility = 0
 
+        val scroll = ScrollView(this).apply { setBackgroundColor(bg); clipToPadding = false }
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(bg)
-            setPadding(dp(20), dp(22), dp(20), dp(20))
+            setPadding(dp(20), dp(22), dp(20), dp(28))
         }
-        val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(text("NOVA / ANDROID TOOLKIT", 11f, cyan, true))
-        content.addView(text("TEMPROOT NOVA", 28f, white, true))
-        content.addView(text("DEVICE INTELLIGENCE  •  v1.0.0", 12f, muted))
+
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val logo = TextView(this).apply {
+            text = "N"
+            textSize = 20f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(bg)
+            gravity = Gravity.CENTER
+            background = shape(cyan, 13)
+        }
+        top.addView(logo, LinearLayout.LayoutParams(dp(42), dp(42)))
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(11), 0, 0, 0) }
+        brand.addView(label("NOVA SYSTEMS", 12f, white, true))
+        brand.addView(label("ANDROID DIAGNOSTICS", 9f, muted, true))
+        top.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(label("V 1.0.0", 10f, cyan, true))
+        page.addView(top)
+
+        page.addView(label("Device overview", 27f, white, true).apply { setPadding(0, dp(25), 0, dp(3)) })
+        page.addView(label("Status perangkat dan pemeriksaan backend", 12f, muted))
+
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(surface2, 22)
-            setPadding(dp(18), dp(17), dp(18), dp(17))
+            background = gradient()
+            setPadding(dp(18), dp(18), dp(18), dp(18))
         }
-        hero.addView(text("ROOT DIAGNOSTICS", 11f, muted, true))
-        rootStatus = text("MEMERIKSA…", 17f, cyan, true)
+        hero.addView(label("ROOT STATUS", 10f, cyan, true).apply { letterSpacing = 0.15f })
+        rootStatus = label("SCANNING…", 21f, white, true).apply { setPadding(0, dp(8), 0, dp(4)) }
         hero.addView(rootStatus)
-        hero.addView(text("Mode aman • Pemeriksaan read-only", 12f, muted))
-        content.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16); bottomMargin = dp(14) })
+        rootHint = label("Menyiapkan pemeriksaan lokal…", 12f, muted)
+        hero.addView(rootHint)
+        page.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(19); bottomMargin = dp(13) })
 
-        val scan = Button(this).apply {
-            text = "Pindai ulang perangkat"
+        val metrics = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        metrics.addView(metric("ANDROID", Build.VERSION.RELEASE ?: "Unknown"), LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) })
+        metrics.addView(metric("DEVICE", Build.MODEL ?: "Unknown"), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) })
+        page.addView(metrics, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(13) })
+
+        scanButton = Button(this).apply {
+            text = "↻   SCAN AGAIN"
             isAllCaps = false
-            setTextColor(Color.rgb(5, 18, 30))
-            textSize = 15f
+            textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
-            background = rounded(cyan, 14)
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            setOnClickListener { refreshScan() }
+            setTextColor(Color.rgb(4, 19, 29))
+            background = shape(cyan, 14)
+            setOnClickListener {
+                isEnabled = false
+                text = "Scanning…"
+                refreshScan()
+                text = "↻   SCAN AGAIN"
+                isEnabled = true
+            }
         }
-        content.addView(scan, LinearLayout.LayoutParams(-1, dp(52)).apply { bottomMargin = dp(16) })
-        content.addView(text("RINGKASAN SISTEM", 11f, muted, true))
+        page.addView(scanButton, LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(5) })
+
         details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(details)
-        content.addView(text("TEMPROOT NOVA tidak melakukan rooting. Status root tidak dapat dipastikan hanya dari nama aplikasi manager atau satu indikator file.", 12f, muted))
-        content.addView(text("Made for Android • Local diagnostics only", 11f, muted).apply { gravity = Gravity.CENTER; setPadding(0, dp(18), 0, dp(8)) })
-        scroll.addView(content)
-        page.addView(scroll, ViewGroup.LayoutParams(-1, -1))
-        setContentView(page)
+        page.addView(details)
+        page.addView(label("TEMPROOT NOVA • Local diagnostics only", 10f, muted).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(22), 0, dp(5))
+        })
+        scroll.addView(page, ViewGroup.LayoutParams(-1, -2))
+        setContentView(scroll)
         refreshScan()
     }
 }
