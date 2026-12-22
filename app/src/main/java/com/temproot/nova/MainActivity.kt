@@ -170,7 +170,8 @@ class MainActivity : Activity() {
     }
 
     private fun renderHome() {
-        heading("Dashboard")\n        body.addView(text("Ringkasan keamanan dan kondisi perangkat", 12f, muted))
+        heading("Dashboard")
+        body.addView(text("Ringkasan keamanan dan kondisi perangkat", 12f, muted))
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
