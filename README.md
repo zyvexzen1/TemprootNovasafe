@@ -1,6 +1,24 @@
-# TemprootNovasafe
-Universal Android Root Backend Integration
+# NOVA ROOT UNIVERSAL
 
-## TEMPROOT NOVA 4.5.0
+## Version 5.0.0 — project refresh
 
-Includes the unified System Modules screen with local backup/restore for NOVA scan history, plugin catalog status, official release link, and safe recovery guidance. Online AI generation, server-verified tier upgrades, and Galaxy Admin remain pending backend integration.
+NOVA ROOT UNIVERSAL is a device-information and passive root-status inspection app.
+
+### Current project identity
+- Android application ID: `com.temproot.nova` (preserved for upgrade compatibility)
+- Version name: `5.0.0`
+- Version code: `13`
+- Minimum Android version: Android 6.0 (API 23), subject to device testing
+- Build system: Gradle, Kotlin, Java 17
+
+### Product direction
+- Device dashboard and system information
+- Heuristic, passive root-status indicators
+- Security and permission information
+- User-controlled local backup tools
+- Safe recovery information
+- Module and video tools already present in the project, pending source review
+
+Root detection is not definitive. The app does not grant root access, bypass authorization, or modify boot, kernel, recovery, or partition data. Features are not described as complete until they are built and tested.
+
+See [the 5.0 scope and acceptance checklist](docs/NOVA-ROOT-UNIVERSAL-5.0.md).
