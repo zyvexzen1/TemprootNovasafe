@@ -27,37 +27,18 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Prepare release signing key
-        env:
-          NOVA_KEYSTORE_BASE64: ${{ secrets.NOVA_KEYSTORE_BASE64 }}
-        run: |
-          test -n "$NOVA_KEYSTORE_BASE64" || (echo "Missing NOVA_KEYSTORE_BASE64 repository secret"; exit 1)
-          echo "$NOVA_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nova-release.jks"
-          test -s "$RUNNER_TEMP/nova-release.jks"
+      - name: Build release APK
+        run: gradle clean :app:assembleRelease
 
-      - name: Build signed release APK
-        env:
-          NOVA_KEYSTORE_PATH: ${{ runner.temp }}/nova-release.jks
-          NOVA_STORE_PASSWORD: ${{ secrets.NOVA_STORE_PASSWORD }}
-          NOVA_KEY_ALIAS: ${{ secrets.NOVA_KEY_ALIAS }}
-          NOVA_KEY_PASSWORD: ${{ secrets.NOVA_KEY_PASSWORD }}
-        run: |
-          test -n "$NOVA_STORE_PASSWORD"
-          test -n "$NOVA_KEY_ALIAS"
-          test -n "$NOVA_KEY_PASSWORD"
-          gradle clean :app:assembleRelease
-
-      - name: Verify APK signature and size
-        id: apk
+      - name: Verify APK and size
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           SIZE=$(stat -c%s "$APK")
           SIZE_MB=$(awk "BEGIN {printf \"%.2f\", $SIZE/1048576}")
-          echo "size_mb=$SIZE_MB" >> "$GITHUB_OUTPUT"
           echo "### NOVA ROOT UNIVERSAL 5.0.0" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Signed release APK verified" >> "$GITHUB_STEP_SUMMARY"
+          echo "- APK built with the automatic debug certificate (no private keystore or repository secrets required)" >> "$GITHUB_STEP_SUMMARY"
           echo "- Size: $SIZE_MB MB" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish GitHub Release
