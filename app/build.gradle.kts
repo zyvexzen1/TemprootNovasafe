@@ -11,8 +11,8 @@ android {
         applicationId = "com.temproot.nova"
         minSdk = 23
         targetSdk = 35
-        versionCode = 13
-        versionName = "5.0.0"
+        versionCode = 14
+        versionName = "6.0.0"
     }
 
     buildTypes {
