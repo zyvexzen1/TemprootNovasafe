@@ -11,8 +11,8 @@ android {
         applicationId = "com.temproot.nova"
         minSdk = 23
         targetSdk = 28
-        versionCode = 10
-        versionName = "4.3.0"
+        versionCode = 11
+        versionName = "4.4.0"
     }
 
     compileOptions {
