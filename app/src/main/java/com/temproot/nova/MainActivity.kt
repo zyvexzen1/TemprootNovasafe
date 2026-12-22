@@ -106,6 +106,17 @@ class MainActivity : Activity() {
 
     private fun exists(path: String): Boolean = try { File(path).exists() } catch (_: Exception) { false }
 
+    private fun integritySignals(): List<String> {
+        val signals = mutableListOf<String>()
+        if (Build.TAGS?.contains("test-keys", ignoreCase = true) == true) {
+            signals.add("Build tags memuat test-keys")
+        }
+        if (Build.TYPE.equals("userdebug", true) || Build.TYPE.equals("eng", true)) {
+            signals.add("Build type: ${Build.TYPE}")
+        }
+        return signals
+    }
+
     private fun rootSignals(): List<String> {
         val paths = mapOf(
             "su: /system/bin/su" to "/system/bin/su",
@@ -186,6 +197,17 @@ class MainActivity : Activity() {
             "Memberi peringatan jika indikator berubah. Tidak memblokir atau menghapus root secara otomatis.", green)
         card("Temproot Detection", "Indikator terbatas",
             "Android biasa tidak menyediakan cara universal untuk memastikan seluruh temproot tersembunyi.", amber)
+        heading("Integritas build Android")
+        val integrity = integritySignals()
+        card("Build tags", Build.TAGS ?: "Tidak tersedia",
+            "Metadata build bawaan Android; test-keys dapat muncul pada build pengembangan.",
+            if (integrity.any { it.contains("test-keys") }) amber else green)
+        card("Build type", Build.TYPE ?: "Tidak tersedia",
+            "userdebug/eng menandakan varian pengembangan, bukan bukti root.",
+            if (Build.TYPE.equals("userdebug", true) || Build.TYPE.equals("eng", true)) amber else green)
+        card("Security patch", Build.VERSION.SECURITY_PATCH ?: "Tidak tersedia",
+            "Tanggal patch keamanan yang dilaporkan sistem.")
+
         heading("Pemeriksaan backend")
         addBackend("Magisk", "/data/adb/magisk")
         addBackend("KernelSU", "/data/adb/ksu")
@@ -203,6 +225,10 @@ class MainActivity : Activity() {
         card("SELinux", selinux, "Status dibaca jika file sistem dapat diakses.")
         card("Verified Boot", "Tidak dapat diverifikasi", "Aplikasi tidak mengakses antarmuka sistem tersembunyi.")
         card("Kondisi sistem", "Pemeriksaan terbatas", "Tidak menyatakan perangkat aman hanya berdasarkan indikator yang terbatas.", amber)
+        if (integrity.isNotEmpty()) {
+            card("Catatan integritas", integrity.joinToString(" • "),
+                "Periksa asal firmware sebelum mengambil kesimpulan.", amber)
+        }
         card("Privasi", "Read-only", "Tidak menjalankan perintah root, tidak mengubah boot, kernel, partisi, atau modul.", green)
     }
 
@@ -238,7 +264,7 @@ class MainActivity : Activity() {
 
     private fun renderAbout() {
         heading("Tentang TEMPROOT NOVA")
-        card("Versi aplikasi", "3.0.0", "Premium Personal • Root & Device Security Monitor")
+        card("Versi aplikasi", "4.0.0", "Premium Personal • Root & Device Security Monitor")
         card("Pengembang", "NOVA SYSTEMS", "Proyek diagnostik perangkat Android.")
         card("Mode operasi", "Read-only", "Aplikasi hanya membaca informasi yang dapat diakses oleh aplikasi biasa.")
         card("Privasi", "Data lokal", "Riwayat pemindaian disimpan di SharedPreferences pada perangkat dan dapat dihapus dari menu Riwayat.")
@@ -315,7 +341,7 @@ class MainActivity : Activity() {
         brand.addView(text("TEMPROOT NOVA", 15f, white, true))
         brand.addView(text("ROOT CHECKER & DEVICE INFO", 9f, muted, true))
         top.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(text("V3.0.0", 11f, cyan, true))
+        top.addView(text("V4.0.0", 11f, cyan, true))
         root.addView(top)
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
