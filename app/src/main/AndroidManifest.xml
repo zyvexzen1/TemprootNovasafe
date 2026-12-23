@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="false"
         android:label="NOVA ROOT UNIVERSAL"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity
+            android:name=".ShizukuCenterActivity"
+            android:exported="false" />
         <activity
             android:name=".NovaModulesActivity"
             android:exported="false" />
