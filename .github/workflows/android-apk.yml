@@ -39,14 +39,14 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           SIZE=$(stat -c%s "$APK")
           SIZE_MB=$(awk "BEGIN {printf \"%.2f\", $SIZE/1048576}")
-          echo "### NOVA ROOT UNIVERSAL 6.0.0" >> "$GITHUB_STEP_SUMMARY"
+          echo "### NOVA ROOT UNIVERSAL 7.0.0" >> "$GITHUB_STEP_SUMMARY"
           echo "- APK signed with Android's automatic debug certificate" >> "$GITHUB_STEP_SUMMARY"
           echo "- Size: $SIZE_MB MB" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v6.0.0
-          name: NOVA ROOT UNIVERSAL v6.0.0
+          tag_name: v7.0.0
+          name: NOVA ROOT UNIVERSAL v7.0.0
           generate_release_notes: true
           files: app/build/outputs/apk/release/app-release.apk
